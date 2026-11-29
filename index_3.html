@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KI-Werkstatt</title>
+<style>
+:root{
+  --bg1:#dfe9ff;--bg2:#f6e8ff;--bg3:#e3fbf2;
+  --glass:rgba(255,255,255,.55);--glass2:rgba(255,255,255,.75);--line:rgba(255,255,255,.7);
+  --ink:#1c2233;--mute:#5b6478;--acc:#4f5bd5;--acc2:#8a4fd5;--ok:#1f9d6b;--warn:#c9761a;--bad:#c94040;
+  --r:18px;--shadow:0 8px 30px rgba(40,50,90,.12);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg1:#141a2e;--bg2:#24163a;--bg3:#0f2a26;--glass:rgba(30,36,58,.55);--glass2:rgba(40,46,72,.8);--line:rgba(255,255,255,.12);
+  --ink:#eef1fb;--mute:#a3abc2;--acc:#8d97ff;--acc2:#c39bff;--shadow:0 8px 30px rgba(0,0,0,.35)}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+  background:radial-gradient(1200px 700px at 10% 0%,var(--bg1),transparent 60%),radial-gradient(900px 700px at 100% 30%,var(--bg2),transparent 60%),radial-gradient(900px 600px at 30% 100%,var(--bg3),transparent 60%),var(--bg1);
+  background-attachment:fixed}
+.glass{background:var(--glass);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:.55em 1em;background:var(--glass2);border:1px solid var(--line)}
+button.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:0}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{background:var(--glass2);border:1px solid var(--line);border-radius:12px;padding:.6em .8em;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--acc)}
+.wrap{max-width:980px;margin:0 auto;padding:12px;height:100%;display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px}
+header h1{font-size:1.15rem;margin:0;flex:1}
+.pill{font-size:.75rem;padding:.15em .6em;border-radius:99px;background:var(--glass2);border:1px solid var(--line);color:var(--mute)}
+.pill.demo{color:var(--warn)}
+nav{display:flex;gap:6px;padding:6px}
+nav button{flex:1;background:transparent;border:0}
+nav button.on{background:var(--glass2);border:1px solid var(--line);font-weight:600}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.view{display:none;flex:1;min-height:0;flex-direction:column;gap:10px}
+.view.on{display:flex}
+/* Login */
+#login{max-width:420px;margin:8vh auto;padding:26px;display:flex;flex-direction:column;gap:12px}
+#login h2{margin:0}
+.muted{color:var(--mute);font-size:.9rem}
+.err{color:var(--bad);font-size:.9rem;min-height:1.2em}
+/* Chat */
+#chatlog{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:85%;padding:10px 14px;border-radius:16px;white-space:normal;word-wrap:break-word}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--glass2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.ai p{margin:.3em 0}.msg.ai ul,.msg.ai ol{margin:.3em 0;padding-left:1.3em}
+.msg code{background:rgba(127,127,127,.18);padding:0 .3em;border-radius:5px;font-size:.9em}
+.msg pre{background:rgba(127,127,127,.15);padding:8px;border-radius:8px;overflow:auto}
+.meta{font-size:.72rem;color:var(--mute);margin-top:4px}
+.coach{align-self:flex-end;max-width:85%;width:100%;padding:12px 14px;border-radius:16px;background:var(--glass2);border:1px dashed var(--acc)}
+.coach h4{margin:0 0 6px;font-size:.9rem;display:flex;align-items:center;gap:8px}
+.score{font-weight:700;font-size:1.05rem;padding:.05em .55em;border-radius:99px;color:#fff}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:.82rem;margin:6px 0}
+.bar{height:8px;border-radius:9px;background:rgba(127,127,127,.2);align-self:center;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.coach .better{background:rgba(127,127,127,.12);border-radius:10px;padding:8px;margin:6px 0;font-size:.9rem}
+.coach .warn{color:var(--warn);font-size:.88rem;margin:4px 0}
+.coach details summary{cursor:pointer;font-size:.85rem;color:var(--mute)}
+#composer{padding:10px;display:flex;gap:8px;align-items:flex-end}
+#composer textarea{flex:1;resize:none;min-height:46px;max-height:180px}
+#chatbar{display:flex;gap:8px;align-items:center;padding:8px 10px;flex-wrap:wrap}
+#chatbar .sp{flex:1}
+#mission{padding:10px 14px;display:none}
+#mission.on{display:block}
+.typing{opacity:.7;font-style:italic}
+#attChip{padding:8px 14px;font-size:.9rem}
+#composer button#attach,#composer button#mic{padding:.55em .7em}
+#mic.live{background:var(--bad);color:#fff}
+.attline{font-size:.78rem;opacity:.85;margin-bottom:3px}
+.sources{margin-top:8px;font-size:.85rem;display:flex;flex-direction:column;gap:2px}
+.sources a{color:var(--acc);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta a.act{color:var(--mute);text-decoration:none}.meta a.act:hover{text-decoration:underline}
+.msg table{border-collapse:collapse;margin:6px 0;font-size:.9rem}.msg td,.msg th{border:1px solid rgba(127,127,127,.35);padding:3px 7px}
+.svgimg{display:block;max-width:100%;background:#fff;border-radius:10px;margin:6px 0;padding:6px}
+.rate{align-self:flex-end;font-size:.8rem;padding:.25em .8em;margin-top:-6px}
+.rec{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(127,127,127,.2)}
+.rec:last-child{border-bottom:0}.rec .t{flex:1}.rec .score{flex:none}
+/* Übungen etc. */
+.scroll{overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+.card{padding:16px}
+.card h3{margin:0 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.done{color:var(--ok);font-weight:600}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{padding:6px 10px;border-radius:12px;background:var(--glass2);border:1px solid var(--line);font-size:.88rem}
+.badge.off{opacity:.35;filter:grayscale(1)}
+.spark{display:flex;align-items:flex-end;gap:4px;height:80px;margin-top:8px}
+.spark i{flex:1;max-width:28px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--acc2),var(--acc));min-height:3px}
+.quizq{margin:10px 0}
+.quizq label{display:block;padding:6px 10px;margin:4px 0;border-radius:10px;background:var(--glass2);border:1px solid var(--line);cursor:pointer}
+.quizq label.right{border-color:var(--ok)}.quizq label.wrong{border-color:var(--bad)}
+.exp{font-size:.88rem;color:var(--mute);margin:4px 0 0}
+table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+.hidden{display:none!important}
+footer{text-align:center;font-size:.75rem;color:var(--mute);padding:4px}
+@media (max-width:600px){.msg,.coach{max-width:95%}nav button{padding:.5em .3em;font-size:.9rem}}
+
+/* ===== „Clean“: Apple-/Liquid-Glass-Stil (aktiv bei <html class="clean">) ===== */
+html.clean{--tint:#007AFF;--bg:#F2F2F7;--surface:#fff;--ink:#000;--mute:#8E8E93;--fill:rgba(118,118,128,.12);--acc:var(--tint);--acc2:var(--tint);--ok:#34C759;--bad:#FF3B30;--warn:#FF9500;
+  --glass:rgba(255,255,255,.58);--glass2:rgba(255,255,255,.74);--line:rgba(255,255,255,.75);--hi:rgba(255,255,255,.55);--aibub:#E9E9EB;
+  --shadow:0 10px 30px rgba(0,0,0,.10),0 2px 6px rgba(0,0,0,.05);--blur:saturate(180%) blur(22px)}
+@media (prefers-color-scheme:dark){html.clean{--bg:#000;--surface:#1C1C1E;--ink:#fff;--fill:rgba(118,118,128,.24);--ok:#30D158;--bad:#FF453A;
+  --glass:rgba(44,44,48,.52);--glass2:rgba(44,44,48,.70);--line:rgba(255,255,255,.14);--hi:rgba(255,255,255,.10);--aibub:#262628;--shadow:0 10px 30px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3)}}
+html.clean body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-size:17px;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+html.clean body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;background:
+  radial-gradient(42% 32% at 12% 8%,color-mix(in srgb,var(--tint) 22%,transparent),transparent 70%),
+  radial-gradient(38% 30% at 92% 38%,rgba(175,82,222,.14),transparent 70%),
+  radial-gradient(46% 34% at 30% 92%,color-mix(in srgb,var(--tint) 14%,transparent),transparent 70%)}
+html.clean .glass{background:linear-gradient(160deg,var(--hi),rgba(255,255,255,0) 45%),var(--glass2);border:.5px solid var(--line);border-radius:22px;box-shadow:var(--shadow);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+html.clean header h1,html.clean #login h2{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;font-size:28px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+html.clean .logo svg{width:28px;height:28px;color:var(--tint)}
+html.clean .ic{width:1.15em;height:1.15em;vertical-align:-.2em}
+html.clean button{border:0;border-radius:999px;background:var(--fill);font-weight:600}
+html.clean button.pri{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 60%),var(--tint);color:#fff}
+html.clean input,html.clean select,html.clean textarea{border:.5px solid var(--line);background:var(--glass);border-radius:14px}
+html.clean select{border-radius:999px;padding:7px 14px;font-weight:500}
+html.clean .pill{background:var(--fill);border:0;color:var(--mute)}
+/* Tab-Leiste als Glas-Segment */
+html.clean nav{border-radius:999px;padding:4px;gap:2px}
+html.clean nav button{background:transparent;color:var(--mute);font-weight:500;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;padding:6px 2px}
+html.clean nav button .ico svg{width:24px;height:24px;display:block}
+html.clean nav button.on{background:linear-gradient(180deg,var(--hi),rgba(255,255,255,0)),color-mix(in srgb,var(--tint) 14%,transparent);color:var(--tint);border:0;box-shadow:inset 0 0 0 .5px var(--line)}
+/* Nachrichten wie iMessage */
+html.clean .msg{border-radius:20px;padding:9px 14px}
+html.clean .msg.user{background:var(--tint);color:#fff;border-bottom-right-radius:6px}
+html.clean .msg.ai{background:var(--aibub);border:0;border-bottom-left-radius:6px}
+html.clean .coach{border:0;border-left:3px solid var(--tint);border-radius:16px;background:var(--glass2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+html.clean .bar i{background:var(--tint)}
+html.clean .spark i{background:var(--tint);opacity:.85}
+html.clean .badge{background:var(--glass2);border:.5px solid var(--line);border-radius:999px}
+html.clean .quizq label{border:0;border-radius:14px;background:var(--glass2)}
+html.clean .quizq label.right{box-shadow:inset 0 0 0 1.5px var(--ok)}html.clean .quizq label.wrong{box-shadow:inset 0 0 0 1.5px var(--bad)}
+html.clean table{background:var(--glass2);border-radius:14px;overflow:hidden}html.clean td,html.clean th{border-bottom:.5px solid rgba(127,127,127,.25)}
+@media (prefers-reduced-motion:no-preference){html.clean button{transition:transform .22s cubic-bezier(.3,1.4,.6,1)}html.clean button:active{transform:scale(.95)}}
+@media (prefers-reduced-transparency:reduce){html.clean body::before{display:none}html.clean .glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface)}}
+@media (max-width:600px){html.clean nav button{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- LOGIN -->
+<section id="login" class="glass">
+  <h2><span class="logo">🧪</span> <span class="ttl">KI-Werkstatt</span></h2>
+  <div class="muted">Hier lernst du, wie man gut mit KI arbeitet. Du sprichst dabei mit einer <b>KI</b>, nicht mit einem Menschen.</div>
+  <select id="lname"></select>
+  <input id="lcode" type="password" placeholder="Zugangscode" autocomplete="current-password">
+  <button class="pri" id="lbtn">Los geht's</button>
+  <div class="err" id="lerr"></div>
+  <div class="muted" id="ldemo"></div>
+  <a href="#" id="parentLink" class="muted" style="text-align:right">Eltern-Ansicht</a>
+</section>
+
+<!-- APP -->
+<div id="app" class="hidden" style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0">
+  <header class="glass">
+    <h1><span class="logo">🧪</span> <span class="ttl">KI-Werkstatt</span></h1>
+    <span class="pill" id="who"></span>
+    <span class="pill demo hidden" id="demoPill">Demo-Modus</span>
+    <button id="logout" title="Abmelden">⏏</button>
+  </header>
+  <nav class="glass">
+    <button data-v="chat" class="on"><span class="ico">💬</span> Chat</button>
+    <button data-v="missions"><span class="ico">🎯</span> Übungen</button>
+    <button data-v="quiz"><span class="ico">🪪</span> KI-Führerschein</button>
+    <button data-v="progress"><span class="ico">📈</span> Fortschritt</button>
+    <button data-v="tips"><span class="ico">🧰</span> Baukasten</button>
+    <button data-v="assist" class="hidden"><span class="ico">🤖</span> Assistenten</button>
+  </nav>
+  <main>
+    <!-- CHAT -->
+    <section class="view on" id="v-chat">
+      <div id="mission" class="glass"></div>
+      <div id="chatbar" class="glass">
+        <label class="muted">Modell</label>
+        <select id="model"></select>
+        <select id="persona" class="hidden" title="Eigener Assistent"></select>
+        <label class="muted" id="webLbl"><input type="checkbox" id="webOn"> 🔎 Websuche</label>
+        <label class="muted"><input type="checkbox" id="coachOn" checked> <span id="coachLbl">Prompt-Coach</span></label>
+        <span class="sp"></span>
+        <button id="expPdf" title="Chat als PDF speichern/drucken">📄 PDF</button>
+        <button id="expDoc" title="Chat als Word-Datei">📝 Word</button>
+        <button id="newChat">＋ Neuer Chat</button>
+      </div>
+      <div id="chatlog" class="glass"></div>
+      <div id="attChip" class="glass hidden"></div>
+      <div id="composer" class="glass">
+        <input type="file" id="file" accept="image/*,application/pdf" class="hidden">
+        <button id="attach" title="Foto oder PDF anhängen">📎</button>
+        <button id="mic" title="Diktieren">🎤</button>
+        <textarea id="input" rows="1" placeholder="Schreib deinen Prompt … (Enter = senden, Shift+Enter = neue Zeile)"></textarea>
+        <button class="pri" id="send">Senden</button>
+      </div>
+    </section>
+
+    <!-- ÜBUNGEN -->
+    <section class="view" id="v-missions"><div class="scroll">
+      <div class="glass card"><h3>🎯 Übungen</h3><div class="muted">Jede Übung startet einen neuen Chat. Der Prompt-Coach bewertet deinen Prompt – erreichst du das Ziel, ist die Übung geschafft.</div></div>
+      <div class="grid" id="missionGrid"></div>
+    </div></section>
+
+    <!-- QUIZ -->
+    <section class="view" id="v-quiz"><div class="scroll">
+      <div class="glass card"><h3>🪪 KI-Führerschein</h3><div class="muted">Was KI kann, was nicht – und worauf du achten musst. Ab 7 von 8 richtigen Antworten hast du den Führerschein.</div></div>
+      <div class="glass card" id="quizBox"></div>
+    </div></section>
+
+    <!-- FORTSCHRITT -->
+    <section class="view" id="v-progress"><div class="scroll">
+      <div class="glass card" id="progBox"></div>
+      <div class="glass card"><h3>🏅 Abzeichen</h3><div class="badges" id="badgeBox"></div></div>
+    </div></section>
+
+    <!-- BAUKASTEN -->
+    <section class="view" id="v-tips"><div class="scroll">
+      <div class="glass card">
+        <h3>🧰 Prompt-Baukasten</h3>
+        <div class="muted">Ein guter Prompt hat meist diese Bausteine. Nicht immer braucht man alle.</div>
+        <table style="margin-top:8px">
+          <tr><th>Baustein</th><th>Frage dich</th><th>Beispiel</th></tr>
+          <tr><td>🎯 Ziel</td><td>Was will ich genau?</td><td>„Erklär mir, wie Photosynthese funktioniert …“</td></tr>
+          <tr><td>🧭 Kontext</td><td>Wofür? Was weiß ich schon?</td><td>„… ich hab morgen einen Bio-Test, 3. Klasse Gymnasium.“</td></tr>
+          <tr><td>📐 Format</td><td>Wie soll die Antwort aussehen?</td><td>„In 5 Stichpunkten, maximal 100 Wörter.“</td></tr>
+          <tr><td>🔍 Konkret</td><td>Details, Beispiele, Grenzen?</td><td>„Mit einem Beispiel aus dem Alltag.“</td></tr>
+          <tr><td>🎭 Rolle/Ton</td><td>Wer soll antworten, für wen?</td><td>„Erklär es wie ein geduldiger Nachhilfelehrer.“</td></tr>
+        </table>
+      </div>
+      <div class="glass card">
+        <h3>🔧 Bauen</h3>
+        <div class="grid" style="grid-template-columns:1fr">
+          <input id="b1" placeholder="🎯 Ziel – was willst du?">
+          <input id="b2" placeholder="🧭 Kontext – wofür, was weißt du schon?">
+          <input id="b3" placeholder="📐 Format – wie soll die Antwort aussehen?">
+          <input id="b4" placeholder="🔍 Details/Beispiel/Grenzen">
+          <input id="b5" placeholder="🎭 Rolle/Ton">
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px"><button class="pri" id="bUse">In den Chat übernehmen</button></div>
+      </div>
+      <div class="glass card">
+        <h3>💡 Profi-Tricks</h3>
+        <ul>
+          <li><b>Lass dich abfragen:</b> „Stell mir 5 Fragen zu … und sag mir danach, was ich noch üben soll.“</li>
+          <li><b>Frag nach Unsicherheit:</b> „Wo könntest du dich bei dieser Antwort irren?“</li>
+          <li><b>Schritt für Schritt:</b> „Erklär mir nur den ersten Schritt, ich versuche dann den nächsten selbst.“</li>
+          <li><b>Lass die KI zuerst fragen:</b> „Stell mir zuerst Rückfragen, bevor du antwortest.“</li>
+          <li><b>Verbessern statt neu:</b> „Mach das kürzer / einfacher / mit Beispiel.“</li>
+        </ul>
+      </div>
+    </div></section>
+
+    <!-- ASSISTENTEN -->
+    <section class="view" id="v-assist"><div class="scroll">
+      <div class="glass card"><h3>🤖 Eigene Assistenten bauen</h3>
+        <div class="muted">So funktionieren echte KI-Apps: Im Hintergrund steht eine <b>Systemanweisung</b>, die festlegt, wie sich die KI verhält. Hier schreibst du sie selbst. (Die Sicherheitsregeln der App gelten immer zusätzlich.)</div>
+        <div style="margin:10px 0 6px" class="muted">Vorlagen:</div><div id="tplBox" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        <input type="hidden" id="aId">
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+          <input id="aName" placeholder="Name, z. B. Mathe-Trainer" maxlength="40">
+          <textarea id="aInstr" rows="5" placeholder="Anweisung: Wer ist der Assistent? Was soll er tun – und was nicht? Wie soll er antworten?" maxlength="2000"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="aSave">Speichern</button><button id="aRate">🧑‍🏫 Anweisung bewerten</button></div>
+          <div id="aFb"></div>
+        </div>
+      </div>
+      <div class="glass card"><h3>Meine Assistenten</h3><div id="assistList"></div></div>
+    </div></section>
+
+    <!-- ELTERN -->
+    <section class="view" id="v-parent"><div class="scroll">
+      <div class="glass card"><h3>👨‍👧 Eltern-Ansicht</h3><div class="muted">Nur Zahlen, keine Chat-Inhalte.</div><div id="parentBox" style="margin-top:8px"></div></div>
+    </div></section>
+  </main>
+  <footer>KI kann Fehler machen – wichtige Fakten immer nachprüfen. Keine persönlichen Daten eingeben.</footer>
+</div>
+</div>
+
+<script>
+/* ===== KONFIGURATION ===== */
+const CONFIG = {
+  WORKER_URL: 'https://ki-werkstatt.wispy-thunder-6f1c.workers.dev',          // z. B. 'https://ki-werkstatt.DEINNAME.workers.dev'  – leer = Demo-Modus
+  // pro: true = Profi-Modus (Coach nur auf Knopfdruck, Prompt-Rekorde)
+  // theme: 'clean' = Apple-/Liquid-Glass-Stil, 'bunt' = verspielte Optik; title = Name der App für dieses Kind
+  USERS: [{id:'simon',name:'Simon',theme:'clean',title:'KI-Claude-Zugang',tint:'#007AFF',pro:true},{id:'valerie',name:'Valerie',theme:'bunt',title:'KI-Werkstatt'}],
+  MODEL_NAMES: {'claude-haiku-5-5':'Haiku 5.5 (schnell)','claude-sonnet-5-5':'Sonnet 5.5 (Standard)','claude-opus-5-5':'Opus 5.5 (stark)'}
+};
+const DEMO = !CONFIG.WORKER_URL;
+
+/* ===== Hilfen ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} },
+  del(k){ try{ localStorage.removeItem(k); }catch{} }
+};
+function md(t){ // einfaches, sicheres Markdown + Tabellen + SVG-Grafiken (als Bild, ohne Skripte)
+  const svgs = [];
+  t = String(t).replace(/```svg\s*\n?([\s\S]*?)```/g, (m, c) => { svgs.push(c.trim()); return `\u0000SVG${svgs.length - 1}\u0000`; });
+  let h = esc(t);
+  h = h.replace(/```([\s\S]*?)```/g, (m, c) => '<pre>' + c.replace(/^\w*\n/, '') + '</pre>');
+  h = h.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+  const lines = h.split('\n'); let out = '', list = null, tbl = null;
+  const closeAll = () => { if (list){ out += `</${list}>`; list = null; } if (tbl){ out += '</table>'; tbl = null; } };
+  for (const l of lines){
+    if (/^\s*\|.*\|\s*$/.test(l)){
+      if (list){ out += `</${list}>`; list = null; }
+      if (/^\s*\|[\s:|-]+\|\s*$/.test(l)) continue;
+      const cells = l.trim().slice(1, -1).split('|').map(c => c.trim());
+      if (!tbl){ out += '<table>'; tbl = 1; out += '<tr>' + cells.map(c => `<th>${c}</th>`).join('') + '</tr>'; }
+      else out += '<tr>' + cells.map(c => `<td>${c}</td>`).join('') + '</tr>';
+      continue;
+    }
+    if (tbl){ out += '</table>'; tbl = null; }
+    const ul = l.match(/^\s*[-*•]\s+(.*)/), ol = l.match(/^\s*\d+[.)]\s+(.*)/);
+    if (ul || ol){ const tg = ul ? 'ul' : 'ol'; if (list !== tg){ if (list) out += `</${list}>`; out += `<${tg}>`; list = tg; } out += '<li>' + (ul || ol)[1] + '</li>'; continue; }
+    if (list){ out += `</${list}>`; list = null; }
+    const hd = l.match(/^#{1,4}\s+(.*)/);
+    out += hd ? `<p><b>${hd[1]}</b></p>` : (l.trim() ? `<p>${l}</p>` : '');
+  }
+  closeAll();
+  return out.replace(/\u0000SVG(\d+)\u0000/g, (m, i) => {
+    const s = svgs[+i]; if (!/^<svg[\s>]/i.test(s) || /<script|on\w+\s*=|href\s*=\s*["']?\s*(javascript|http)/i.test(s)) return '<i>(Grafik nicht darstellbar)</i>';
+    const fixed = /xmlns=/.test(s) ? s : s.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+    return `<img class="svgimg" alt="Grafik" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(fixed)}">`;
+  });
+}
+
+/* ===== Zustand ===== */
+let S = { user:null, code:null, name:'', models:[], msgs:[], mission:null };
+const progKey = () => 'kiw_prog_' + S.user;
+const prog = () => store.get(progKey(), { scores:[], missions:{}, quiz:0, msgs:0, costUsd:0, best:0 });
+const saveProg = p => store.set(progKey(), p);
+
+/* ===== API ===== */
+async function api(path, data){
+  const r = await fetch(CONFIG.WORKER_URL.replace(/\/$/, '') + path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('Fehler ' + r.status));
+  return d;
+}
+
+
+/* ===== Darstellung je Kind ===== */
+const ICONS = {
+  logo:'<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/>',
+  chat:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4 3.5V16A2.5 2.5 0 0 1 4 13.5z"/>',
+  missions:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',
+  quiz:'<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 15.5c.6-1.3 1.7-2 3-2s2.4.7 3 2M14 10h4M14 13h3"/>',
+  progress:'<path d="M5 19.5V13M10 19.5V9M15 19.5v-5M20 19.5V5"/>',
+  assist:'<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5M9.5 13h.01M14.5 13h.01M9.5 16.2h5"/><circle cx="12" cy="4" r="1"/>',
+  tips:'<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.6-.6-2.6z"/>'
+};
+const svgIc = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+function applyTheme(id){
+  const u = CONFIG.USERS.find(x => x.id === id) || CONFIG.USERS[0];
+  const clean = u.theme === 'clean', root = document.documentElement;
+  root.classList.toggle('clean', clean);
+  if (u.tint) root.style.setProperty('--tint', u.tint); else root.style.removeProperty('--tint');
+  document.querySelectorAll('.ttl').forEach(e => e.textContent = u.title || 'KI-Werkstatt');
+  document.title = u.title || 'KI-Werkstatt';
+  document.querySelectorAll('.logo').forEach(e => e.innerHTML = clean ? svgIc('logo') : '🧪');
+  const emo = {chat:'💬',missions:'🎯',quiz:'🪪',progress:'📈',tips:'🧰',assist:'🤖'};
+  document.querySelectorAll('nav button').forEach(b => { const i = b.querySelector('.ico'); if (i) i.innerHTML = clean ? svgIc(b.dataset.v) : emo[b.dataset.v]; });
+}
+
+/* ===== Login ===== */
+CONFIG.USERS.forEach(u => $('#lname').insertAdjacentHTML('beforeend', `<option value="${u.id}">${esc(u.name)}</option>`));
+if (DEMO){ $('#ldemo').textContent = 'Demo-Modus: noch keine KI verbunden – kein Code nötig, Antworten und Bewertungen sind simuliert.'; $('#lcode').value = 'demo'; $('#lcode').classList.add('hidden'); }
+$('#lname').addEventListener('change', () => applyTheme($('#lname').value));
+applyTheme($('#lname').value);
+$('#lcode').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+$('#lbtn').onclick = login;
+async function login(){
+  const user = $('#lname').value, code = $('#lcode').value.trim();
+  $('#lerr').textContent = '';
+  if (!code){ $('#lerr').textContent = 'Bitte Code eingeben.'; return; }
+  try{
+    let info;
+    if (DEMO){ const cu = CONFIG.USERS.find(u => u.id === user); info = { name: cu.name, models:['claude-sonnet-5-5','claude-haiku-5-5','claude-opus-5-5'], features:{ web:true, upload:true, assistants: !!cu.pro } }; }
+    else info = await api('/login', { user, code });
+    Object.assign(S, { user, code, name: info.name, models: info.models, features: info.features || { web:false, upload:false, assistants:false }, att:null });
+    store.set('kiw_session', { user, code });
+    startApp();
+  }catch(e){ $('#lerr').textContent = e.message; }
+}
+function startApp(){
+  applyTheme(S.user);
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#who').textContent = '👤 ' + S.name;
+  $('#demoPill').classList.toggle('hidden', !DEMO);
+  const sel = $('#model'); sel.innerHTML = '';
+  S.models.forEach(m => sel.insertAdjacentHTML('beforeend', `<option value="${m}">${esc(CONFIG.MODEL_NAMES[m] || m)}</option>`));
+  const pref = store.get('kiw_model_' + S.user); if (pref && S.models.includes(pref)) sel.value = pref;
+  else if (S.models.includes('claude-sonnet-5-5')) sel.value = 'claude-sonnet-5-5';
+  S.pro = !!(CONFIG.USERS.find(u => u.id === S.user) || {}).pro;
+  S.features = S.features || { web:false, upload:false, assistants:false };
+  $('#webLbl').classList.toggle('hidden', !S.features.web); $('#webOn').checked = S.features.web && store.get('kiw_web_' + S.user, false);
+  $('#attach').classList.toggle('hidden', !S.features.upload);
+  $('#persona').classList.toggle('hidden', !S.features.assistants);
+  document.querySelector('nav button[data-v=assist]').classList.toggle('hidden', !S.features.assistants);
+  if (S.features.assistants) renderAssist();
+  $('#coachLbl').textContent = S.pro ? 'Auto-Coach' : 'Prompt-Coach';
+  $('#coachOn').checked = S.pro ? store.get('kiw_auto_' + S.user, false) : true;
+  S.msgs = store.get('kiw_chat_' + S.user, []);
+  renderChat(); renderMissions(); renderQuiz(); renderProgress();
+}
+$('#coachOn').onchange = e => { if (S.pro) store.set('kiw_auto_' + S.user, e.target.checked); };
+$('#model').onchange = e => store.set('kiw_model_' + S.user, e.target.value);
+$('#logout').onclick = () => { store.del('kiw_session'); location.reload(); };
+(function restore(){ const s = store.get('kiw_session'); if (!s) return; $('#lname').value = s.user; $('#lcode').value = s.code; login(); })();
+
+/* ===== Navigation ===== */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
+function show(v){
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  if (v === 'progress') renderProgress();
+}
+
+/* ===== Chat ===== */
+const log = $('#chatlog'), input = $('#input');
+input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 180) + 'px'; });
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); } });
+$('#send').onclick = send;
+$('#newChat').onclick = () => { S.msgs = []; S.mission = null; S.att = null; renderAtt(); saveChat(); renderMission(); renderChat(); };
+$('#webOn').onchange = e => store.set('kiw_web_' + S.user, e.target.checked);
+// Anhänge werden nur im Arbeitsspeicher gehalten (nicht im Browser gespeichert)
+function saveChat(){ store.set('kiw_chat_' + S.user, S.msgs.slice(-40).map(m => { const c = { ...m }; delete c.att; return c; })); }
+
+function renderChat(){
+  log.innerHTML = '';
+  if (!S.msgs.length) log.innerHTML = `<div class="muted" style="margin:auto;text-align:center;max-width:440px">Hallo ${esc(S.name)}! 👋<br>Frag die KI, was du willst${S.features.upload ? ', häng ein Foto oder PDF an' : ''}${S.features.web ? ' oder schalte 🔎 Websuche ein' : ''}. ${S.pro ? 'Mit „Bewerten“ sagt dir der Coach, wie gut dein Prompt war.' : 'Der Prompt-Coach sagt dir danach, wie gut dein Prompt war.'}</div>`;
+  S.msgs.forEach((m, i) => appendMsg(m, i));
+  log.scrollTop = log.scrollHeight;
+}
+function appendMsg(m, i){
+  const el = document.createElement('div');
+  if (m.role === 'user'){
+    el.className = 'msg user'; el.textContent = m.content;
+    if (m.attName) el.insertAdjacentHTML('afterbegin', `<div class="attline">📎 ${esc(m.attName)}${m.att ? '' : ' <i>(nach Neuladen nicht mehr verfügbar)</i>'}</div>`);
+    if (m.web) el.insertAdjacentHTML('beforeend', '<div class="attline">🔎 mit Websuche</div>');
+    log.appendChild(el);
+    if (m.fb) appendCoach(m.fb, i);
+    else if (S.pro && i !== undefined){ const b = document.createElement('button'); b.className = 'rate'; b.textContent = '🧑‍🏫 Bewerten'; b.onclick = () => rateMsg(i, b); log.appendChild(b); }
+  } else {
+    el.className = 'msg ai';
+    el.innerHTML = (m.queries && m.queries.length ? `<div class="meta">🔎 gesucht: ${m.queries.map(q => '„' + esc(q) + '“').join(', ')}</div>` : '')
+      + md(m.content)
+      + (m.sources && m.sources.length ? `<div class="sources"><b>Quellen</b>${m.sources.map(s => `<a href="${/^https:\/\//.test(s.url) ? esc(s.url) : '#'}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join('')}</div>` : '')
+      + `<div class="meta">${m.meta ? esc(m.meta) + ' · ' : ''}<a href="#" class="act" data-a="say">🔊 vorlesen</a> · <a href="#" class="act" data-a="pdf">📄 als PDF</a></div>`;
+    el.querySelector('[data-a=say]').onclick = e => { e.preventDefault(); speak(m.content, e.target); };
+    el.querySelector('[data-a=pdf]').onclick = e => { e.preventDefault(); exportPdf([S.msgs[i - 1], m].filter(Boolean)); };
+    log.appendChild(el);
+  }
+  return el;
+}
+function scoreColor(s){ return s >= 8 ? 'var(--ok)' : s >= 5 ? 'var(--warn)' : 'var(--bad)'; }
+const CRIT = { ziel:'🎯 Ziel', kontext:'🧭 Kontext', format:'📐 Format', konkret:'🔍 Konkret', rolle:'🎭 Rolle/Ton' };
+function coachHtml(fb){
+  const k = fb.kriterien || {};
+  return `<h4>🧑‍🏫 Prompt-Coach <span class="score" style="background:${scoreColor(fb.gesamt)}">${esc(fb.gesamt)}/10</span></h4>
+    ${fb.warnung ? `<div class="warn">⚠️ ${esc(fb.warnung)}</div>` : ''}
+    ${(fb.staerken || []).length ? `<div>👍 ${fb.staerken.map(esc).join(' · ')}</div>` : ''}
+    ${fb.tipp ? `<div>💡 ${esc(fb.tipp)}</div>` : ''}
+    <details><summary>Details & Verbesserungsvorschlag</summary>
+      <div class="bars">${Object.keys(CRIT).map(c => `<span>${CRIT[c]}</span><span class="bar"><i style="width:${((k[c] || 0) / 2) * 100}%"></i></span>`).join('')}</div>
+      ${fb.besser ? `<div class="better">✨ ${esc(fb.besser)}</div><button class="try">Übernehmen</button>` : ''}
+    </details>`;
+}
+function appendCoach(fb, idx){
+  const el = document.createElement('div'); el.className = 'coach';
+  if (fb.loading){ el.innerHTML = '<span class="typing">🧑‍🏫 Prompt-Coach schaut sich deinen Prompt an …</span>'; log.appendChild(el); return el; }
+  if (fb.error){ el.innerHTML = `<span class="muted">Coach nicht erreichbar: ${esc(fb.error)}</span>`; log.appendChild(el); return el; }
+  if (fb.bewertbar === false){ el.innerHTML = '<span class="muted">🧑‍🏫 Keine Bewertung – das war kein richtiger Prompt. 😉</span>'; log.appendChild(el); return el; }
+  el.innerHTML = coachHtml(fb);
+  const t = el.querySelector('.try'); if (t) t.onclick = () => { input.value = fb.besser; input.dispatchEvent(new Event('input')); input.focus(); };
+  log.appendChild(el); return el;
+}
+
+/* Nachrichten für die API aufbauen (Anhang als Bild-/PDF-Block) */
+function apiMessages(){
+  return S.msgs.filter(m => !m.local).map(m => {
+    if (m.role !== 'user' || !m.attName) return { role:m.role, content:m.content };
+    if (!m.att) return { role:'user', content: m.content + `\n[Anhang „${m.attName}“ ist nicht mehr verfügbar]` };
+    return { role:'user', content:[{ type: m.att.kind, source:{ type:'base64', media_type:m.att.media, data:m.att.data } }, { type:'text', text:m.content }] };
+  });
+}
+function textContext(upTo){ return S.msgs.slice(0, upTo).filter(m => !m.local).map(m => ({ role:m.role, content:m.content })); }
+
+async function send(){
+  const text = input.value.trim(); if (!text) return;
+  input.value = ''; input.style.height = 'auto';
+  if (!S.msgs.length) log.innerHTML = '';
+  const web = S.features.web && $('#webOn').checked;
+  const um = { role:'user', content:text, web };
+  if (S.att){ um.att = S.att; um.attName = S.att.name; S.att = null; renderAtt(); }
+  S.msgs.push(um);
+  const idx = S.msgs.length - 1;
+  appendMsg(um, idx);
+  const context = textContext(idx);
+  let coachEl = null;
+  const coachP = $('#coachOn').checked ? (async () => {
+    coachEl = appendCoach({ loading:true });
+    try{ const fb = await getCoach(text, context, um.attName, web); um.fb = fb; return fb; }
+    catch(e){ um.fb = { error: e.message }; return null; }
+  })() : Promise.resolve(null);
+
+  const typing = document.createElement('div'); typing.className = 'msg ai typing'; typing.textContent = web ? 'KI sucht im Web und denkt nach …' : 'KI denkt nach …';
+  log.appendChild(typing); log.scrollTop = log.scrollHeight;
+  $('#send').disabled = true;
+  const model = $('#model').value;
+  const persona = currentPersona();
+  try{
+    let d;
+    if (DEMO){ await new Promise(r => setTimeout(r, 700)); d = demoAnswer(text, um, web, persona, model); }
+    else d = await api('/chat', { user:S.user, code:S.code, model, web, persona: persona ? persona.instr : '', messages: apiMessages() });
+    const cents = (d.costUsd || 0) * 100;
+    const meta = [CONFIG.MODEL_NAMES[d.model] || d.model, persona ? '🤖 ' + persona.name : '', d.searches ? d.searches + ' Suche(n)' : '', '≈ ' + (cents < 0.1 ? '<0,1' : cents.toFixed(1).replace('.', ',')) + ' US-Cent', d.note || ''].filter(Boolean).join(' · ');
+    S.msgs.push({ role:'assistant', content:d.text, meta, sources:d.sources || [], queries:d.queries || [] });
+    const p = prog(); p.msgs++; p.costUsd += d.costUsd || 0; saveProg(p);
+  }catch(e){
+    S.msgs.push({ role:'assistant', content:'⚠️ ' + e.message, local:true });
+  }
+  typing.remove();
+  const fb = await coachP;
+  if (coachEl) coachEl.remove();
+  renderChat(); saveChat(); $('#send').disabled = false;
+  if (fb && fb.bewertbar !== false && typeof fb.gesamt === 'number') recordScore(fb, text);
+}
+
+async function getCoach(text, context, attName, web){
+  return DEMO ? demoCoach(text, context) : (await api('/coach', { user:S.user, code:S.code, prompt:text, context, attachment: attName || '', web: !!web, mission: S.mission ? S.mission.goal : '' })).feedback;
+}
+async function rateMsg(i, btn){
+  const m = S.msgs[i]; if (!m || m.fb) return;
+  btn.disabled = true; btn.textContent = '🧑‍🏫 Coach schaut …';
+  try{
+    const fb = await getCoach(m.content, textContext(i), m.attName, m.web);
+    m.fb = fb; saveChat(); renderChat();
+    if (fb && fb.bewertbar !== false && typeof fb.gesamt === 'number') recordScore(fb, m.content);
+  }catch(e){ btn.disabled = false; btn.textContent = '⚠️ ' + e.message + ' – nochmal'; }
+}
+function recordScore(fb, text){
+  const p = prog(); p.scores.push(fb.gesamt); p.scores = p.scores.slice(-200); p.best = Math.max(p.best, fb.gesamt);
+  if (S.pro && text && fb.gesamt >= 7){
+    p.records = (p.records || []).filter(r => r.text !== text);
+    p.records.push({ text: text.slice(0, 600), score: fb.gesamt, date: new Date().toISOString().slice(0, 10) });
+    p.records.sort((a, b) => b.score - a.score || (a.date < b.date ? 1 : -1)); p.records = p.records.slice(0, 10);
+  }
+  if (S.mission && !p.missions[S.mission.id] && S.mission.check(fb)){
+    p.missions[S.mission.id] = new Date().toISOString().slice(0, 10);
+    saveProg(p);
+    $('#mission').innerHTML = `<b>🎉 Übung geschafft: ${esc(S.mission.title)}</b> <span class="muted">– weiter so! Du kannst hier weiterchatten oder die nächste Übung starten.</span>`;
+    renderMissions(); return;
+  }
+  saveProg(p);
+}
+
+/* ===== Anhang (Foto / PDF) ===== */
+$('#attach').onclick = () => $('#file').click();
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try{
+    if (f.type === 'application/pdf'){
+      if (f.size > 5e6) throw new Error('PDF ist größer als 5 MB.');
+      S.att = { kind:'document', media:'application/pdf', name:f.name, data: await toB64(f) };
+    } else if (/^image\//.test(f.type)){
+      S.att = { kind:'image', media:'image/jpeg', name:f.name, data: await shrinkImage(f) };
+    } else throw new Error('Nur Fotos oder PDF-Dateien.');
+    renderAtt();
+  }catch(err){ S.att = null; renderAtt(err.message); }
+};
+function renderAtt(err){
+  const c = $('#attChip');
+  if (err){ c.classList.remove('hidden'); c.innerHTML = `<span style="color:var(--bad)">⚠️ ${esc(err)}</span>`; return; }
+  if (!S.att){ c.classList.add('hidden'); c.innerHTML = ''; return; }
+  c.classList.remove('hidden');
+  c.innerHTML = `📎 ${esc(S.att.name)} <a href="#" id="attX">✕ entfernen</a> <span class="muted">· Tipp: keine Fotos von Personen oder mit Namen/Adressen</span>`;
+  $('#attX').onclick = e => { e.preventDefault(); S.att = null; renderAtt(); };
+}
+function toB64(file){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(new Error('Datei nicht lesbar')); r.readAsDataURL(file); }); }
+function shrinkImage(file){
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const max = 1600, s = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+      res(cv.toDataURL('image/jpeg', 0.85).split(',')[1]);
+    };
+    img.onerror = () => rej(new Error('Bild nicht lesbar (bitte JPG oder PNG)'));
+    img.src = url;
+  });
+}
+
+/* ===== Spracheingabe & Vorlesen ===== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+if (!SR) $('#mic').classList.add('hidden');
+$('#mic').onclick = () => {
+  if (rec){ rec.stop(); return; }
+  rec = new SR(); rec.lang = 'de-AT'; rec.interimResults = true; rec.continuous = true;
+  const base = input.value ? input.value.trimEnd() + ' ' : '';
+  rec.onresult = ev => { let t = ''; for (const r of ev.results) t += r[0].transcript; input.value = base + t; input.dispatchEvent(new Event('input')); };
+  rec.onend = () => { rec = null; $('#mic').classList.remove('live'); };
+  rec.onerror = () => { rec = null; $('#mic').classList.remove('live'); };
+  rec.start(); $('#mic').classList.add('live');
+};
+function plain(t){ return String(t).replace(/```[\s\S]*?```/g, ' (Grafik oder Code) ').replace(/[*#`|>_]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function speak(text, el){
+  if (!('speechSynthesis' in window)){ el.textContent = '🔇 nicht verfügbar'; return; }
+  if (speechSynthesis.speaking){ speechSynthesis.cancel(); el.textContent = '🔊 vorlesen'; return; }
+  const u = new SpeechSynthesisUtterance(plain(text));
+  const v = speechSynthesis.getVoices().find(x => /^de(-AT)?/i.test(x.lang) && /AT/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^de/i.test(x.lang));
+  if (v) u.voice = v; u.lang = v ? v.lang : 'de-DE';
+  u.onend = () => { el.textContent = '🔊 vorlesen'; };
+  el.textContent = '⏹ stopp'; speechSynthesis.speak(u);
+}
+
+/* ===== Export (PDF über Drucken, Word als .doc) ===== */
+function exportHtml(msgs, title){
+  const body = msgs.filter(m => !m.local).map(m => m.role === 'user'
+    ? `<div class="q"><b>${esc(S.name)}:</b> ${esc(m.content)}${m.attName ? ' <i>(📎 ' + esc(m.attName) + ')</i>' : ''}</div>`
+    : `<div class="a">${md(m.content)}${m.sources && m.sources.length ? '<p class="src"><b>Quellen:</b><br>' + m.sources.map(s => esc(s.title) + ' – ' + esc(s.url)).join('<br>') + '</p>' : ''}</div>`).join('');
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+    body{font:12pt/1.5 -apple-system,"Segoe UI",Arial,sans-serif;max-width:720px;margin:24px auto;color:#111}
+    h1{font-size:18pt;margin:0 0 4px}.sub{color:#666;font-size:10pt;margin-bottom:18px}
+    .q{background:#eef3ff;border-radius:8px;padding:8px 12px;margin:14px 0 6px}.a{padding:0 4px}
+    table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:4px 8px}img{max-width:100%}
+    pre{background:#f4f4f4;padding:8px;white-space:pre-wrap}.src{font-size:9.5pt;color:#555}
+    .foot{margin-top:24px;font-size:9pt;color:#888;border-top:1px solid #ddd;padding-top:6px}
+    @page{margin:18mm}</style></head><body>
+    <h1>${esc(title)}</h1><div class="sub">${esc(S.name)} · ${new Date().toLocaleDateString('de-AT')} · erstellt mit KI (Claude) – Inhalte bitte prüfen</div>
+    ${body}<div class="foot">KI kann Fehler machen. Wichtige Fakten nachprüfen.</div></body></html>`;
+}
+function exportPdf(msgs){
+  msgs = msgs || S.msgs; if (!msgs.filter(m => !m.local).length) return;
+  const html = exportHtml(msgs, firstWords(msgs));
+  const w = window.open('', '_blank');
+  if (w){ w.document.open(); w.document.write(html); w.document.close(); w.onload = () => setTimeout(() => w.print(), 200); setTimeout(() => { try{ w.print(); }catch{} }, 900); return; }
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(f);
+  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
+  setTimeout(() => { f.contentWindow.print(); setTimeout(() => f.remove(), 2000); }, 300);
+}
+function exportWord(){
+  if (!S.msgs.filter(m => !m.local).length) return;
+  const t = firstWords(S.msgs);
+  const blob = new Blob(['﻿' + exportHtml(S.msgs, t)], { type:'application/msword' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = t.replace(/[^\wäöüÄÖÜß -]/g, '').trim().slice(0, 40).replace(/\s+/g, '_') + '.doc';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function firstWords(msgs){ const q = msgs.find(m => m.role === 'user'); return q ? q.content.split(/\s+/).slice(0, 7).join(' ') + (q.content.split(/\s+/).length > 7 ? ' …' : '') : 'Chat'; }
+$('#expPdf').onclick = () => exportPdf();
+$('#expDoc').onclick = exportWord;
+
+/* ===== Eigene Assistenten (Simon) ===== */
+const TEMPLATES = [
+  { name:'Mathe-Trainer', instr:'Du bist mein Mathe-Trainer. Verrate nie die Lösung. Gib mir immer nur einen Hinweis und frag mich nach meinem nächsten Schritt. Lob mich, wenn ich richtig liege.' },
+  { name:'Vokabel-Abfrage', instr:'Frag mich Englisch-Vokabeln ab: Du nennst ein deutsches Wort, ich antworte auf Englisch. Sag mir, ob es stimmt, und gib nach 10 Wörtern eine kurze Auswertung.' },
+  { name:'Debattier-Partner', instr:'Du bist mein Debattier-Partner. Ich nenne ein Thema und meine Meinung, du vertrittst höflich die Gegenseite mit guten Argumenten. Am Ende sagst du mir, welches meiner Argumente am stärksten war.' },
+  { name:'Geschichten-Erzähler', instr:'Wir schreiben abwechselnd eine spannende Abenteuergeschichte. Du schreibst immer nur 3–4 Sätze und hörst an einer spannenden Stelle auf, dann bin ich dran.' }
+];
+const assistKey = () => 'kiw_assist_' + S.user;
+function assistants(){ return store.get(assistKey(), []); }
+function currentPersona(){ if (!S.features.assistants) return null; const id = $('#persona').value; return assistants().find(a => a.id === id) || null; }
+function renderAssist(){
+  const list = assistants();
+  const sel = $('#persona'), cur = sel.value;
+  sel.innerHTML = '<option value="">🤖 Standard-KI</option>' + list.map(a => `<option value="${esc(a.id)}">🤖 ${esc(a.name)}</option>`).join('');
+  if (list.some(a => a.id === cur)) sel.value = cur;
+  $('#assistList').innerHTML = list.length ? list.map(a => `<div class="rec"><div class="t"><b>${esc(a.name)}</b><div class="muted" style="font-size:.85rem">${esc(a.instr)}</div></div>
+      <button data-use="${esc(a.id)}">Chatten</button><button data-edit="${esc(a.id)}">Bearbeiten</button><button data-del="${esc(a.id)}">✕</button></div>`).join('')
+    : '<div class="muted">Noch keine eigenen Assistenten – bau deinen ersten!</div>';
+  $('#assistList').querySelectorAll('[data-use]').forEach(b => b.onclick = () => { $('#persona').value = b.dataset.use; S.msgs = []; saveChat(); renderChat(); show('chat'); input.focus(); });
+  $('#assistList').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const a = assistants().find(x => x.id === b.dataset.edit); $('#aName').value = a.name; $('#aInstr').value = a.instr; $('#aId').value = a.id; $('#aFb').innerHTML = ''; });
+  $('#assistList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { store.set(assistKey(), assistants().filter(x => x.id !== b.dataset.del)); renderAssist(); });
+  $('#tplBox').innerHTML = TEMPLATES.map((t, i) => `<button data-tpl="${i}">${esc(t.name)}</button>`).join(' ');
+  $('#tplBox').querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { const t = TEMPLATES[+b.dataset.tpl]; $('#aName').value = t.name; $('#aInstr').value = t.instr; $('#aId').value = ''; });
+}
+$('#aSave').onclick = () => {
+  const name = $('#aName').value.trim(), instr = $('#aInstr').value.trim();
+  if (!name || !instr){ $('#aFb').innerHTML = '<span style="color:var(--bad)">Name und Anweisung ausfüllen.</span>'; return; }
+  const list = assistants(), id = $('#aId').value || ('a' + Date.now());
+  const i = list.findIndex(a => a.id === id); const a = { id, name: name.slice(0, 40), instr: instr.slice(0, 2000) };
+  if (i >= 0) list[i] = a; else list.push(a);
+  store.set(assistKey(), list); $('#aId').value = ''; $('#aName').value = ''; $('#aInstr').value = '';
+  $('#aFb').innerHTML = '<span class="done">✔ gespeichert – im Chat oben auswählbar.</span>'; renderAssist();
+};
+$('#aRate').onclick = async () => {
+  const instr = $('#aInstr').value.trim(); if (!instr) return;
+  $('#aFb').innerHTML = '<span class="typing">🧑‍🏫 Coach prüft deine Anweisung …</span>';
+  try{ const fb = await getCoach('[Systemanweisung für einen eigenen KI-Assistenten] ' + instr, []); $('#aFb').innerHTML = fb.bewertbar === false ? '<span class="muted">Keine Bewertung möglich.</span>' : `<div class="coach" style="max-width:100%">${coachHtml(fb)}</div>`;
+    const t = $('#aFb').querySelector('.try'); if (t) t.onclick = () => { $('#aInstr').value = fb.besser.replace(/^\[[^\]]*\]\s*/, ''); };
+  }catch(e){ $('#aFb').innerHTML = `<span style="color:var(--bad)">${esc(e.message)}</span>`; }
+};
+
+/* ===== Demo (ohne KI) ===== */
+function demoAnswer(t, um, web, persona, model){
+  let txt = `**Demo-Modus** – hier würde jetzt die echte KI antworten.\n\n`;
+  if (persona) txt += `🤖 Aktiver Assistent: **${persona.name}**\n\n`;
+  if (um.attName) txt += `📎 Die KI würde sich jetzt „${um.attName}“ ansehen.\n\n`;
+  txt += `Beispiel-Tabelle:\n\n| Modell | Stärke |\n|---|---|\n| Haiku | schnell |\n| Sonnet | Allrounder |\n| Opus | knifflige Aufgaben |\n\n\`\`\`svg\n<svg viewBox="0 0 200 60" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="15" width="50" height="30" rx="6" fill="#4f5bd5"/><text x="30" y="35" font-size="10" fill="#fff" text-anchor="middle">Prompt</text><path d="M58 30h30" stroke="#888" stroke-width="2"/><rect x="90" y="15" width="40" height="30" rx="6" fill="#8a4fd5"/><text x="110" y="35" font-size="10" fill="#fff" text-anchor="middle">KI</text><path d="M133 30h30" stroke="#888" stroke-width="2"/><rect x="165" y="15" width="30" height="30" rx="6" fill="#1f9d6b"/><text x="180" y="35" font-size="8" fill="#fff" text-anchor="middle">Antwort</text></svg>\n\`\`\``;
+  return { text: txt, model, costUsd: 0, searches: web ? 1 : 0, queries: web ? [t.split(/\s+/).slice(0, 5).join(' ')] : [], sources: web ? [{ url:'https://de.wikipedia.org/', title:'Wikipedia (Demo-Quelle)' }] : [] };
+}
+function demoCoach(t, ctx){
+  const l = t.toLowerCase(), w = t.split(/\s+/).length;
+  if (w <= 2 && /^(danke|ok|okay|super|hallo|hi|ja|nein|cool)/.test(l)) return { bewertbar:false };
+  const k = {
+    ziel: /(erklär|schreib|zeig|hilf|vergleich|fass|übersetz|was|wie|warum|welche|nenn|erstell|frag)/.test(l) ? 2 : 1,
+    kontext: /(weil|für|test|schule|klasse|ich bin|ich habe|ich hab|morgen|projekt|referat)/.test(l) || ctx.length ? (w > 15 ? 2 : 1) : 0,
+    format: /(liste|tabelle|stichpunkt|sätze|wörter|kurz|absatz|schritt|beispiel)/.test(l) ? 2 : 0,
+    konkret: w > 20 ? 2 : w > 8 ? 1 : 0,
+    rolle: /(als |wie ein|wie eine|lehrer|experte|für kinder|einfach|freundlich|locker)/.test(l) ? 2 : 1
+  };
+  const g = Object.values(k).reduce((a, b) => a + b, 0);
+  const missing = Object.keys(k).filter(x => k[x] < 2);
+  const tips = { ziel:'Sag gleich am Anfang klar, was du willst („Erklär mir …“, „Mach mir eine Liste …“).', kontext:'Erzähl kurz, wofür du es brauchst und was du schon weißt.', format:'Sag, wie die Antwort aussehen soll – z. B. „in 5 Stichpunkten“.', konkret:'Werde konkreter: Details, ein Beispiel oder eine Grenze („max. 100 Wörter“).', rolle:'Gib eine Rolle oder einen Ton vor, z. B. „Erklär es wie ein Nachhilfelehrer“.' };
+  return { bewertbar:true, gesamt:g, kriterien:k, staerken: Object.keys(k).filter(x => k[x] === 2).map(x => CRIT[x].slice(2).trim() + ' passt').slice(0, 2),
+    tipp: missing.length ? tips[missing[0]] : 'Sehr gut – das ist ein richtig starker Prompt!',
+    besser: t + (k.kontext < 2 ? ' Ich brauche das für die Schule.' : '') + (k.format < 2 ? ' Bitte in 5 kurzen Stichpunkten.' : '') + (k.rolle < 2 ? ' Erklär es so, dass man es in meinem Alter gut versteht.' : ''),
+    warnung: /(\b\d{4}\s?\d{3,}|straße|gasse|@|meine adresse|ich wohne)/.test(l) ? 'Achtung: Das sieht nach persönlichen Daten aus. Gib so etwas bei KI-Diensten besser nicht ein.' : null,
+    _demo:true };
+}
+
+/* ===== Übungen ===== */
+const MISSIONS = [
+  { id:'m1', icon:'🎯', title:'Vom Wackel- zum Profi-Prompt', goal:'Stell eine Frage zu einem Schulthema so, dass Ziel, Kontext und Format klar sind.', hint:'Tipp: Was willst du? Wofür? Wie soll die Antwort aussehen?', check: f => f.gesamt >= 7 && f.kriterien.ziel >= 2 && f.kriterien.format >= 1 },
+  { id:'m2', icon:'🎭', title:'Erklär\'s mir wie …', goal:'Lass dir etwas Schwieriges erklären – mit einer Rolle und einer Zielgruppe.', hint:'Beispiel: „Erklär mir wie ein Fußballtrainer, wie Zinsen funktionieren – für jemanden in der 3. Klasse.“', check: f => f.gesamt >= 7 && f.kriterien.rolle >= 2 },
+  { id:'m3', icon:'📐', title:'Format-Profi', goal:'Bekomm eine Antwort genau in der Form, die du willst (Tabelle, Liste, Länge).', hint:'Beispiel: „Vergleiche Hund und Katze als Haustier in einer Tabelle mit 4 Zeilen.“', check: f => f.gesamt >= 7 && f.kriterien.format >= 2 },
+  { id:'m4', icon:'🧑‍🏫', title:'Abfragen statt abschreiben', goal:'Bitte die KI, dich zu einem Thema abzufragen, statt dir die Lösung zu geben.', hint:'Beispiel: „Ich lerne für Geschichte (Römer). Stell mir 5 Fragen, eine nach der anderen, und warte auf meine Antwort.“', check: f => f.gesamt >= 7 && f.kriterien.kontext >= 2 },
+  { id:'m5', icon:'🔍', title:'Faktencheck', goal:'Frag etwas Faktisches und bitte die KI zu sagen, wie sicher sie ist und was du nachprüfen solltest.', hint:'Beispiel: „Wie hoch ist der Großglockner? Sag mir auch, wie sicher du dir bist und wo ich das nachprüfen kann.“', check: f => f.gesamt >= 7 && f.kriterien.konkret >= 2 },
+  { id:'m7', icon:'🌐', web:true, title:'Wissen oder Suche?', goal:'Stell eine aktuelle Frage einmal OHNE und dann MIT Websuche – vergleiche die Antworten und achte auf die Quellen.', hint:'Beispiel: „Wer hat das letzte Formel-1-Rennen gewonnen? Nenn mir auch das Datum.“ – erst ohne 🔎, dann mit 🔎.', check: f => f.gesamt >= 6 },
+  { id:'m6', icon:'✍️', title:'Text verbessern lassen', goal:'Gib der KI einen eigenen kurzen Text und sag genau, was sie verbessern soll – ohne ihn komplett neu zu schreiben.', hint:'Beispiel: „Hier ist mein Absatz: … Korrigier nur Rechtschreibfehler und markiere sie fett. Erklär mir die 2 häufigsten Fehler.“', check: f => f.gesamt >= 8 }
+];
+function renderMissions(){
+  const p = prog();
+  $('#missionGrid').innerHTML = MISSIONS.filter(m => !m.web || S.features.web).map(m => `<div class="glass card"><h3>${m.icon} ${esc(m.title)}</h3><div>${esc(m.goal)}</div><div class="muted" style="margin:6px 0">${esc(m.hint)}</div>
+    ${p.missions[m.id] ? `<div class="done">✔ geschafft am ${esc(p.missions[m.id])}</div>` : ''}<button class="pri" data-m="${m.id}" style="margin-top:6px">${p.missions[m.id] ? 'Nochmal' : 'Starten'}</button></div>`).join('');
+  $('#missionGrid').querySelectorAll('button[data-m]').forEach(b => b.onclick = () => {
+    S.mission = MISSIONS.find(m => m.id === b.dataset.m); S.msgs = []; saveChat(); renderMission(); renderChat(); $('#coachOn').checked = true; show('chat'); input.focus();
+  });
+}
+function renderMission(){
+  const el = $('#mission');
+  if (!S.mission){ el.classList.remove('on'); return; }
+  el.classList.add('on');
+  el.innerHTML = `<b>${S.mission.icon} Übung: ${esc(S.mission.title)}</b><br>${esc(S.mission.goal)}<br><span class="muted">${esc(S.mission.hint)} · Ziel: Coach-Bewertung ab 7</span>`;
+}
+
+/* ===== KI-Führerschein ===== */
+const QUIZ = [
+  { q:'Die KI nennt dir eine Jahreszahl für dein Referat. Was machst du?', a:['Sofort übernehmen – KI weiß alles','In einer zweiten Quelle nachprüfen','Die KI fragen, ob sie lügt'], r:1, e:'KI kann überzeugend klingende Fehler machen („Halluzinationen“). Wichtige Fakten immer gegenprüfen.' },
+  { q:'Welche Angabe gibst du einer KI besser NICHT?', a:['Deine Wohnadresse','Dein Lieblingsfach','Dass du für einen Test lernst'], r:0, e:'Persönliche Daten wie Adresse, Telefonnummer, voller Name oder Fotos gehören nicht in KI-Chats.' },
+  { q:'Was ist ein „Prompt“?', a:['Ein Computervirus','Die Anweisung/Frage, die du der KI gibst','Die Antwort der KI'], r:1, e:'Der Prompt ist deine Eingabe. Je klarer er ist, desto besser die Antwort.' },
+  { q:'Du hast eine Hausübung. Was ist der klügste Einsatz von KI?', a:['Alles schreiben lassen und abgeben','Dir erklären lassen, was du nicht verstehst, und selbst schreiben','Gar nicht verwenden, KI ist verboten'], r:1, e:'Zum Verstehen ist KI super. Abgeben, was die KI geschrieben hat, ist meist gegen die Schulregeln – und du lernst nichts.' },
+  { q:'Hat die KI ein Gedächtnis wie ein Freund, der dich kennt?', a:['Ja, sie erinnert sich an alles über mich','Nein, sie arbeitet mit dem, was im aktuellen Gespräch steht','Nur am Wochenende'], r:1, e:'In dieser App „weiß“ die KI nur, was im aktuellen Chat steht. Ein neuer Chat beginnt bei null.' },
+  { q:'Die KI antwortet sehr selbstbewusst. Heißt das, die Antwort stimmt?', a:['Ja','Nein – Selbstbewusstsein ist kein Beweis','Nur wenn sie lang ist'], r:1, e:'KI formuliert oft sicher, auch wenn sie falsch liegt. Frag ruhig: „Wie sicher bist du dir?“' },
+  { q:'Darf man ein KI-Bild eines echten Mitschülers machen und teilen?', a:['Ja, ist ja nur Spaß','Nein – das kann verletzen und ist oft verboten','Ja, wenn es lustig ist'], r:1, e:'Bilder oder Texte über echte Personen ohne Zustimmung können Mobbing sein und Rechte verletzen.' },
+  { q:'Wie bekommst du eine kürzere, einfachere Antwort?', a:['Nochmal genau dasselbe fragen','Dazuschreiben: „Bitte in 3 Sätzen, einfach erklärt“','Großbuchstaben verwenden'], r:1, e:'Sag der KI das gewünschte Format – sie richtet sich danach.' }
+];
+function renderQuiz(){
+  const box = $('#quizBox'); const p = prog();
+  box.innerHTML = (p.quiz >= 7 ? `<div class="done">🪪 Führerschein bestanden (${p.quiz}/8)!</div>` : '') +
+    QUIZ.map((x, i) => `<div class="quizq"><b>${i + 1}. ${esc(x.q)}</b>${x.a.map((a, j) => `<label><input type="radio" name="q${i}" value="${j}"> ${esc(a)}</label>`).join('')}<div class="exp hidden" id="e${i}">${esc(x.e)}</div></div>`).join('') +
+    `<button class="pri" id="quizGo">Auswerten</button> <span id="quizRes" style="margin-left:8px;font-weight:600"></span>`;
+  $('#quizGo').onclick = () => {
+    let ok = 0;
+    QUIZ.forEach((x, i) => {
+      const sel = box.querySelector(`input[name=q${i}]:checked`);
+      box.querySelectorAll(`input[name=q${i}]`).forEach(inp => { const lab = inp.parentElement; lab.classList.remove('right', 'wrong'); if (+inp.value === x.r) lab.classList.add('right'); else if (inp.checked) lab.classList.add('wrong'); });
+      if (sel && +sel.value === x.r) ok++;
+      $('#e' + i).classList.remove('hidden');
+    });
+    $('#quizRes').textContent = `${ok} von 8 richtig` + (ok >= 7 ? ' – bestanden! 🎉' : ' – fast! Lies die Erklärungen und probier es nochmal.');
+    const p2 = prog(); p2.quiz = Math.max(p2.quiz, ok); saveProg(p2);
+  };
+}
+
+/* ===== Fortschritt ===== */
+function renderProgress(){
+  const p = prog(); const sc = p.scores;
+  const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length) : 0;
+  const last = sc.slice(-20);
+  const first10 = avg(sc.slice(0, 10)), last10 = avg(sc.slice(-10));
+  $('#progBox').innerHTML = `<h3>📈 Dein Fortschritt</h3>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
+      <div><div class="muted">Nachrichten</div><b style="font-size:1.4rem">${p.msgs}</b></div>
+      <div><div class="muted">Ø Prompt-Note</div><b style="font-size:1.4rem">${sc.length ? avg(sc).toFixed(1).replace('.', ',') : '–'}</b></div>
+      <div><div class="muted">Bester Prompt</div><b style="font-size:1.4rem">${p.best || '–'}/10</b></div>
+      <div><div class="muted">Übungen</div><b style="font-size:1.4rem">${Object.keys(p.missions).length}/${MISSIONS.filter(m => !m.web || S.features.web).length}</b></div>
+    </div>
+    ${sc.length >= 12 ? `<div class="muted" style="margin-top:8px">Erste 10 Prompts: Ø ${first10.toFixed(1).replace('.', ',')} → letzte 10: Ø ${last10.toFixed(1).replace('.', ',')} ${last10 > first10 ? '📈' : ''}</div>` : ''}
+    <div class="muted" style="margin-top:10px">Letzte ${last.length} Prompt-Noten</div>
+    <div class="spark">${last.map(s => `<i style="height:${s * 10}%" title="${s}/10"></i>`).join('') || '<span class="muted">Noch keine – schreib deinen ersten Prompt!</span>'}</div>
+    ${S.pro ? `<h3 style="margin-top:16px">🏆 Prompt-Rekorde</h3><div class="muted">Deine 10 besten Prompts (ab 7 Punkten) – zum Wiederverwenden und Weiterentwickeln.</div>
+      <div id="recBox">${(p.records || []).length ? p.records.map((r, j) => `<div class="rec"><span class="score" style="background:${scoreColor(r.score)}">${r.score}</span><div class="t">${esc(r.text)}<div class="muted" style="font-size:.75rem">${esc(r.date)}</div></div><button data-r="${j}">Verwenden</button></div>`).join('') : '<div class="muted" style="margin-top:6px">Noch keine – lass einen starken Prompt bewerten!</div>'}</div>` : ''}
+    <div class="muted" style="margin-top:8px">Verbrauch bisher: ≈ ${(p.costUsd * 100).toFixed(1).replace('.', ',')} US-Cent</div>`;
+  const B = [
+    ['✍️ Erster Prompt', sc.length >= 1], ['🔟 Zehn Prompts', sc.length >= 10], ['⭐ Erster 8er', p.best >= 8], ['💯 Perfekter Prompt (10/10)', p.best >= 10],
+    ['📈 Ø über 7 (letzte 10)', sc.length >= 10 && last10 > 7], ['🪪 KI-Führerschein', p.quiz >= 7], ['🎯 3 Übungen', Object.keys(p.missions).length >= 3], ['🏆 Alle Übungen', Object.keys(p.missions).length >= MISSIONS.length]].concat(S.pro ? [['🥇 5 Rekord-Prompts', (p.records || []).length >= 5], ['🧠 Rekord-Prompt mit 10/10', (p.records || []).some(r => r.score >= 10)]] : []);
+  document.querySelectorAll('#recBox button[data-r]').forEach(b => b.onclick = () => { input.value = p.records[+b.dataset.r].text; input.dispatchEvent(new Event('input')); show('chat'); input.focus(); });
+  $('#badgeBox').innerHTML = B.map(([t, on]) => `<span class="badge ${on ? '' : 'off'}">${t}</span>`).join('');
+}
+
+/* ===== Baukasten ===== */
+$('#bUse').onclick = () => {
+  const parts = ['#b1', '#b2', '#b3', '#b4', '#b5'].map(s => $(s).value.trim()).filter(Boolean);
+  if (!parts.length) return;
+  input.value = parts.map(p => /[.!?]$/.test(p) ? p : p + '.').join(' ');
+  input.dispatchEvent(new Event('input')); show('chat'); input.focus();
+};
+
+/* ===== Eltern-Ansicht ===== */
+$('#parentLink').onclick = async e => {
+  e.preventDefault();
+  if (DEMO){ alertBox('Die Eltern-Ansicht funktioniert erst, wenn der Vermittler eingerichtet ist.'); return; }
+  const code = prompt('Eltern-Code:'); if (!code) return;
+  try{
+    const d = await api('/stats', { code });
+    const byUser = {};
+    d.stats.forEach(r => { (byUser[r.user] = byUser[r.user] || []).push(r); });
+    let h = '';
+    for (const u in byUser){
+      const rows = byUser[u];
+      const tot = rows.reduce((a, r) => ({ n:a.n + r.count, c:a.c + r.cost, s:a.s + r.scoreSum, k:a.k + r.scoreN }), { n:0, c:0, s:0, k:0 });
+      h += `<h4>${esc(u)}</h4><div class="muted">Gesamt: ${tot.n} Nachrichten · Ø Prompt-Note ${tot.k ? (tot.s / tot.k).toFixed(1) : '–'} · ≈ ${tot.c.toFixed(2)} USD</div>
+        <table><tr><th>Tag</th><th>Nachrichten</th><th>Websuchen</th><th>Ø Note</th><th>Kosten (USD)</th></tr>${rows.slice(0, 30).map(r => `<tr><td>${esc(r.date)}</td><td>${r.count}</td><td>${r.web || 0}</td><td>${r.scoreN ? (r.scoreSum / r.scoreN).toFixed(1) : '–'}</td><td>${r.cost.toFixed(3)}</td></tr>`).join('')}</table>`;
+    }
+    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+    document.querySelector('nav').classList.add('hidden'); $('#who').textContent = 'Eltern';
+    $('#parentBox').innerHTML = h || '<span class="muted">Noch keine Daten.</span>';
+    document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-parent'));
+  }catch(err){ alertBox(err.message); }
+};
+function alertBox(t){ $('#lerr').textContent = t; }
+</script>
+</body>
+</html>
