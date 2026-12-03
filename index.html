@@ -73,6 +73,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .attline{font-size:.78rem;opacity:.85;margin-bottom:3px}
 .sources{margin-top:8px;font-size:.85rem;display:flex;flex-direction:column;gap:2px}
 .sources a{color:var(--acc);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts{margin-top:8px}.act2{font-size:.82rem;padding:.35em .9em}
 .meta a.act{color:var(--mute);text-decoration:none}.meta a.act:hover{text-decoration:underline}
 .msg table{border-collapse:collapse;margin:6px 0;font-size:.9rem}.msg td,.msg th{border:1px solid rgba(127,127,127,.35);padding:3px 7px}
 .svgimg{display:block;max-width:100%;background:#fff;border-radius:10px;margin:6px 0;padding:6px}
@@ -187,8 +188,8 @@ html.clean table{background:var(--glass2);border-radius:14px;overflow:hidden}htm
         <label class="muted" id="webLbl"><input type="checkbox" id="webOn"> 🔎 Websuche</label>
         <label class="muted"><input type="checkbox" id="coachOn" checked> <span id="coachLbl">Prompt-Coach</span></label>
         <span class="sp"></span>
-        <button id="expPdf" title="Chat als PDF speichern/drucken">📄 PDF</button>
-        <button id="expDoc" title="Chat als Word-Datei">📝 Word</button>
+        <button id="expPdf" title="Ganzen Chat als PDF speichern/drucken">📄 Chat-PDF</button>
+        <button id="expDoc" title="Ganzen Chat als Word-Datei">📝 Chat-Word</button>
         <button id="newChat">＋ Neuer Chat</button>
       </div>
       <div id="chatlog" class="glass"></div>
@@ -306,7 +307,7 @@ function md(t){ // einfaches, sicheres Markdown + Tabellen + SVG-Grafiken (als B
   t = String(t).replace(/```svg\s*\n?([\s\S]*?)```/g, (m, c) => { svgs.push(c.trim()); return `\u0000SVG${svgs.length - 1}\u0000`; });
   let h = esc(t);
   h = h.replace(/```([\s\S]*?)```/g, (m, c) => '<pre>' + c.replace(/^\w*\n/, '') + '</pre>');
-  h = h.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+  h = h.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(„"])\*([^*\n]+)\*(?=[\s.,;:!?)“"]|$)/g, '$1<i>$2</i>');
   const lines = h.split('\n'); let out = '', list = null, tbl = null;
   const closeAll = () => { if (list){ out += `</${list}>`; list = null; } if (tbl){ out += '</table>'; tbl = null; } };
   for (const l of lines){
@@ -457,7 +458,7 @@ function appendMsg(m, i){
     el.innerHTML = (m.queries && m.queries.length ? `<div class="meta">🔎 gesucht: ${m.queries.map(q => '„' + esc(q) + '“').join(', ')}</div>` : '')
       + md(m.content)
       + (m.sources && m.sources.length ? `<div class="sources"><b>Quellen</b>${m.sources.map(s => `<a href="${/^https:\/\//.test(s.url) ? esc(s.url) : '#'}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join('')}</div>` : '')
-      + `<div class="meta">${m.meta ? esc(m.meta) + ' · ' : ''}<a href="#" class="act" data-a="say">🔊 vorlesen</a> · <a href="#" class="act" data-a="pdf">📄 als PDF</a></div>`;
+      + `<div class="meta">${m.meta ? esc(m.meta) + ' · ' : ''}<a href="#" class="act" data-a="say">🔊 vorlesen</a></div><div class="acts"><button class="act2" data-a="pdf">🖨️ Diese Antwort als PDF / drucken</button></div>`;
     el.querySelector('[data-a=say]').onclick = e => { e.preventDefault(); speak(m.content, e.target); };
     el.querySelector('[data-a=pdf]').onclick = e => { e.preventDefault(); exportPdf([m], true); };
     log.appendChild(el);
