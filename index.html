@@ -97,7 +97,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
 .hidden{display:none!important}
 footer{text-align:center;font-size:.75rem;color:var(--mute);padding:4px}
-@media (max-width:600px){.msg,.coach{max-width:95%}nav button{padding:.5em .3em;font-size:.9rem}}
+@media (max-width:600px){.msg,.coach{max-width:95%}nav button{padding:.5em .3em;font-size:.9rem}
+  #composer{flex-wrap:wrap}
+  #composer textarea{order:-1;flex:1 1 100%;min-height:84px;font-size:16px}
+  #composer #send{margin-left:auto;padding:.6em 1.4em}
+  #chatbar{gap:6px}
+  nav{overflow-x:auto;scrollbar-width:none}nav button{flex:0 0 auto;font-size:.82rem}}
 
 /* ===== „Clean“: Apple-/Liquid-Glass-Stil (aktiv bei <html class="clean">) ===== */
 html.clean{--tint:#007AFF;--bg:#F2F2F7;--surface:#fff;--ink:#000;--mute:#8E8E93;--fill:rgba(118,118,128,.12);--acc:var(--tint);--acc2:var(--tint);--ok:#34C759;--bad:#FF3B30;--warn:#FF9500;
@@ -192,7 +197,7 @@ html.clean table{background:var(--glass2);border-radius:14px;overflow:hidden}htm
         <input type="file" id="file" accept="image/*,application/pdf" class="hidden">
         <button id="attach" title="Foto oder PDF anhängen">📎</button>
         <button id="mic" title="Diktieren">🎤</button>
-        <textarea id="input" rows="1" placeholder="Schreib deinen Prompt … (Enter = senden, Shift+Enter = neue Zeile)"></textarea>
+        <textarea id="input" rows="1" placeholder="Schreib deinen Prompt …"></textarea>
         <button class="pri" id="send">Senden</button>
       </div>
     </section>
@@ -336,7 +341,9 @@ const saveProg = p => store.set(progKey(), p);
 
 /* ===== API ===== */
 async function api(path, data){
-  const r = await fetch(CONFIG.WORKER_URL.replace(/\/$/, '') + path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+  let r;
+  try{ r = await fetch(CONFIG.WORKER_URL.replace(/\/$/, '') + path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) }); }
+  catch(e){ throw new Error('Verbindung abgebrochen (keine Antwort vom Vermittler). Bitte nochmal senden. Tritt es bei Fotos/PDFs immer wieder auf: kleinere Datei verwenden oder Websuche ausschalten.'); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || ('Fehler ' + r.status));
   return d;
@@ -423,7 +430,7 @@ function show(v){
 /* ===== Chat ===== */
 const log = $('#chatlog'), input = $('#input');
 input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 180) + 'px'; });
-input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); } });
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches){ e.preventDefault(); send(); } });
 $('#send').onclick = send;
 $('#newChat').onclick = () => { S.msgs = []; S.mission = null; S.att = null; renderAtt(); saveChat(); renderMission(); renderChat(); };
 $('#webOn').onchange = e => store.set('kiw_web_' + S.user, e.target.checked);
@@ -565,7 +572,7 @@ $('#file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try{
     if (f.type === 'application/pdf'){
-      if (f.size > 5e6) throw new Error('PDF ist größer als 5 MB.');
+      if (f.size > 4e6) throw new Error('PDF ist größer als 4 MB – bitte nur die nötigen Seiten oder ein Foto davon schicken.');
       S.att = { kind:'document', media:'application/pdf', name:f.name, data: await toB64(f) };
     } else if (/^image\//.test(f.type)){
       S.att = { kind:'image', media:'image/jpeg', name:f.name, data: await shrinkImage(f) };
@@ -586,10 +593,10 @@ function shrinkImage(file){
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => {
-      const max = 1600, s = Math.min(1, max / Math.max(img.width, img.height));
+      const max = 1400, s = Math.min(1, max / Math.max(img.width, img.height));
       const cv = document.createElement('canvas'); cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
       cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
-      res(cv.toDataURL('image/jpeg', 0.85).split(',')[1]);
+      res(cv.toDataURL('image/jpeg', 0.8).split(',')[1]);
     };
     img.onerror = () => rej(new Error('Bild nicht lesbar (bitte JPG oder PNG)'));
     img.src = url;
