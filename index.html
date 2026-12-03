@@ -459,7 +459,7 @@ function appendMsg(m, i){
       + (m.sources && m.sources.length ? `<div class="sources"><b>Quellen</b>${m.sources.map(s => `<a href="${/^https:\/\//.test(s.url) ? esc(s.url) : '#'}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join('')}</div>` : '')
       + `<div class="meta">${m.meta ? esc(m.meta) + ' · ' : ''}<a href="#" class="act" data-a="say">🔊 vorlesen</a> · <a href="#" class="act" data-a="pdf">📄 als PDF</a></div>`;
     el.querySelector('[data-a=say]').onclick = e => { e.preventDefault(); speak(m.content, e.target); };
-    el.querySelector('[data-a=pdf]').onclick = e => { e.preventDefault(); exportPdf([S.msgs[i - 1], m].filter(Boolean)); };
+    el.querySelector('[data-a=pdf]').onclick = e => { e.preventDefault(); exportPdf([m], true); };
     log.appendChild(el);
   }
   return el;
@@ -643,14 +643,28 @@ function exportHtml(msgs, title){
     <h1>${esc(title)}</h1><div class="sub">${esc(S.name)} · ${new Date().toLocaleDateString('de-AT')} · erstellt mit KI (Claude) – Inhalte bitte prüfen</div>
     ${body}<div class="foot">KI kann Fehler machen. Wichtige Fakten nachprüfen.</div></body></html>`;
 }
-function exportPdf(msgs){
+function exportPdf(msgs, single){
   msgs = msgs || S.msgs; if (!msgs.filter(m => !m.local).length) return;
-  const html = exportHtml(msgs, firstWords(msgs));
+  const html = single ? exportSheet(msgs[0]) : exportHtml(msgs, firstWords(msgs));
   const w = window.open('', '_blank');
   if (w){ w.document.open(); w.document.write(html); w.document.close(); w.onload = () => setTimeout(() => w.print(), 200); setTimeout(() => { try{ w.print(); }catch{} }, 900); return; }
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(f);
   f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
   setTimeout(() => { f.contentWindow.print(); setTimeout(() => f.remove(), 2000); }, 300);
+}
+function exportSheet(m){
+  let t = String(m.content).replace(/^.*(Tippe|Klicke|Drücke)[^\n]*als PDF[^\n]*$/gim, '').trim();
+  const hm = t.match(/^\s*(?:#{1,4}\s+|\*\*)([^*\n]+)/);
+  const title = hm ? hm[1].trim() : 'Arbeitsblatt';
+  if (hm) t = t.replace(hm[0] + (hm[0].startsWith('**') ? '**' : ''), '').trim();
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+    body{font:12pt/1.6 -apple-system,"Segoe UI",Arial,sans-serif;max-width:720px;margin:20px auto;color:#111}
+    h1{font-size:17pt;margin:0 0 4px}.sub{color:#777;font-size:9pt;margin-bottom:14px;border-bottom:1px solid #ddd;padding-bottom:6px}
+    table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #999;padding:6px 8px;text-align:left}th{background:#f2f2f2}
+    img{max-width:100%}pre{white-space:pre-wrap}li{margin:4px 0}
+    @page{margin:16mm}</style></head><body>
+    <h1>${esc(title)}</h1><div class="sub">Name: ______________________ &nbsp;&nbsp; Datum: ____________</div>
+    ${md(t).replace(/<p><b>(Lösungen?|Lösungsteil)[^<]*<\/b><\/p>/i, m => '<div style="page-break-before:always"></div>' + m)}</body></html>`;
 }
 function exportWord(){
   if (!S.msgs.filter(m => !m.local).length) return;
